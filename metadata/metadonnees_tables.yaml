@@ -28,7 +28,7 @@ commandes:
   name: commandes
   description: Commandes passees par les clients sur les differents canaux de vente.
   domain: vente
-  owner: equipe_data
+  owner: equipe_ventes
   source_format: csv
   target_format: parquet
   sensitivity_level: medium

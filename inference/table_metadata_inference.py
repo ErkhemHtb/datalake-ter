@@ -76,17 +76,17 @@ SENSITIVITY_BY_DOMAIN: dict[str, str] = {
 }
 
 DESCRIPTION_RULES: dict[str, str] = {
-    "avis":     "Avis clients sur des produits du catalogue.",
+    "avis":     "Avis fictifs de clients sur des produits du catalogue.",
     "review":   "Avis clients sur des produits du catalogue.",
-    "ticket":   "Tickets de support créés par les clients.",
+    "ticket":   "Tickets de support fictifs crees par les clients.",
     "support":  "Tickets de support créés par les clients.",
-    "client":   "Informations principales des clients inscrits sur la plateforme.",
+    "client":   "Informations principales des clients inscrits sur la plateforme e-commerce.",
     "customer": "Informations principales des clients inscrits sur la plateforme.",
-    "commande": "Commandes passées par les clients sur les différents canaux de vente.",
+    "commande": "Commandes passees par les clients sur les differents canaux de vente.",
     "order":    "Commandes passées par les clients sur les différents canaux de vente.",
-    "produit":  "Catalogue des produits vendus par la plateforme.",
+    "produit":  "Catalogue fictif des produits vendus par la plateforme.",
     "product":  "Catalogue des produits vendus par la plateforme.",
-    "paiement": "Paiements associés aux commandes.",
+    "paiement": "Paiements fictifs associes aux commandes, sans donnees bancaires exploitables.",
     "payment":  "Paiements associés aux commandes.",
     "facture":  "Factures émises aux clients.",
     "invoice":  "Factures émises aux clients.",

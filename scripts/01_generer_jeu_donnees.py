@@ -8,6 +8,9 @@ import pandas as pd
 import yaml
 from faker import Faker
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from inference.inférence_de_colonne import infer_column_metadata
 from inference.table_metadata_inference import infer_table_metadata
 
@@ -297,7 +300,7 @@ def build_column_classifications() -> dict:
     for table_name, columns in _TABLE_COLUMNS.items():
         fk_columns = _TABLE_FK_COLUMNS.get(table_name, set())
         result[table_name] = {
-            col: infer_column_metadata(col, is_fk=(col in fk_columns))
+            col: infer_column_metadata(col, is_fk=(col in fk_columns), table_name=table_name)
             for col in columns
         }
     return result

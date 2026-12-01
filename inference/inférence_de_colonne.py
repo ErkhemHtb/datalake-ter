@@ -51,14 +51,14 @@ DESCRIPTION_RULES: dict[str, str] = {
     "prenom":           "Prenom fictif du client.",
     "email":            "Adresse email fictive du client.",
     "telephone":        "Numero de telephone fictif du client.",
-    "pays":             "Pays declare.",
+    "pays":             "Pays declare pour le client.",
     "pays_livraison":   "Pays de livraison de la commande.",
-    "ville":            "Ville declaree.",
+    "ville":            "Ville declaree pour le client.",
     "date_inscription": "Date d'inscription du client.",
     "date_commande":    "Date de creation de la commande.",
     "date_paiement":    "Date fictive du paiement.",
     "date_avis":        "Date de publication de l'avis.",
-    "date_creation":    "Date de creation de l'entite.",
+    "date_creation":    "Date de creation du ticket.",
     "date_ajout_catalogue": "Date d'ajout au catalogue.",
     "segment_client":   "Segment marketing du client.",
     "consentement_marketing": "Consentement marketing donne par le client.",
@@ -77,11 +77,27 @@ DESCRIPTION_RULES: dict[str, str] = {
     "commentaire":      "Commentaire libre fictif du client.",
     "sujet":            "Sujet court du ticket support.",
     "message":          "Message long fictif saisi dans le ticket.",
-    "priorite":         "Priorite operationnelle.",
+    "priorite":         "Priorite operationnelle du ticket.",
 }
 
-# Chaque règle : (keyword_in_column_name, classification_tag)
-# Ordre important : du plus spécifique au plus générique.
+# Cas où le sens d'une colonne dépend de sa table ("table.colonne").
+# Les valeurs remplacent ce que donnent les règles génériques.
+CONTEXT_OVERRIDES: dict[str, dict] = {
+    "commandes.id_client":       {"description": "Reference vers le client ayant passe la commande."},
+    "commandes.statut":          {"description": "Statut metier de la commande."},
+    "paiements.id_commande":     {"description": "Reference vers la commande payee."},
+    "avis_clients.id_client":    {"description": "Reference vers le client auteur de l'avis."},
+    "avis_clients.id_produit":   {"description": "Reference vers le produit evalue."},
+    "tickets_support.id_client": {"description": "Reference vers le client ayant ouvert le ticket."},
+    "tickets_support.statut":    {
+        "description": "Statut de traitement du ticket.",
+        "classifications": ["NON_SENSIBLE"],
+    },
+}
+
+# Chaque règle : (nom_exact_de_colonne, classification_tag)
+# La correspondance est exacte : "nom" ne doit pas capturer "nom_produit",
+# ni "pays" capturer "pays_livraison".
 CLASSIFICATION_RULES: list[tuple[str, str]] = [
     # Clés structurelles
     ("id_client",        "CLE_PRIMAIRE"),
@@ -99,23 +115,20 @@ CLASSIFICATION_RULES: list[tuple[str, str]] = [
     ("telephone",        "DONNEE_PERSONNELLE"),
     ("pays",             "DONNEE_PERSONNELLE"),
     ("ville",            "DONNEE_PERSONNELLE"),
-    ("consentement",     "DONNEE_PERSONNELLE"),
+    ("consentement_marketing", "DONNEE_PERSONNELLE"),
     ("pays_livraison",   "DONNEE_PERSONNELLE"),
     # Sous-classifications des données personnelles
     ("email",            "EMAIL"),
     ("telephone",        "TELEPHONE"),
-    # RGPD — identique aux données personnelles directes
+    # RGPD : identifiants directs d'une personne uniquement
+    # (pays ou ville seuls ne permettent pas d'identifier quelqu'un)
     ("nom",              "DONNEE_SENSIBLE_RGPD"),
     ("prenom",           "DONNEE_SENSIBLE_RGPD"),
     ("email",            "DONNEE_SENSIBLE_RGPD"),
     ("telephone",        "DONNEE_SENSIBLE_RGPD"),
-    ("pays",             "DONNEE_SENSIBLE_RGPD"),
-    ("ville",            "DONNEE_SENSIBLE_RGPD"),
-    ("consentement",     "DONNEE_SENSIBLE_RGPD"),
-    ("pays_livraison",   "DONNEE_SENSIBLE_RGPD"),
-    # Données financières
+    # Données financières (le prix catalogue reste une donnée commerciale)
     ("montant",          "DONNEE_FINANCIERE"),
-    ("prix",             "DONNEE_FINANCIERE"),
+    ("montant_total",    "DONNEE_FINANCIERE"),
     ("mode_paiement",    "DONNEE_FINANCIERE"),
     ("statut_paiement",  "DONNEE_FINANCIERE"),
     ("date_paiement",    "DONNEE_FINANCIERE"),
@@ -123,9 +136,10 @@ CLASSIFICATION_RULES: list[tuple[str, str]] = [
     ("date_inscription", "DONNEE_COMMERCIALE"),
     ("segment_client",   "DONNEE_COMMERCIALE"),
     ("categorie",        "DONNEE_COMMERCIALE"),
+    ("prix",             "DONNEE_COMMERCIALE"),
     ("stock",            "DONNEE_COMMERCIALE"),
     ("fournisseur",      "DONNEE_COMMERCIALE"),
-    ("date_ajout",       "DONNEE_COMMERCIALE"),
+    ("date_ajout_catalogue", "DONNEE_COMMERCIALE"),
     ("date_commande",    "DONNEE_COMMERCIALE"),
     ("statut",           "DONNEE_COMMERCIALE"),
     ("montant_total",    "DONNEE_COMMERCIALE"),
@@ -143,22 +157,21 @@ CLASSIFICATION_RULES: list[tuple[str, str]] = [
     ("sujet",            "RISQUE_DONNEE_PERSONNELLE"),
 ]
 
-# Colonnes sensibles → is_sensitive: true
+# Colonnes sensibles → is_sensitive: true (noms exacts)
+# Une clé étrangère vers clients est traitée à part dans infer_column_metadata.
 SENSITIVE_KEYWORDS: set[str] = {
     "nom", "prenom", "email", "telephone", "pays", "ville",
-    "consentement", "pays_livraison",
-    "montant", "montant_total", "prix", "mode_paiement",
+    "consentement_marketing", "pays_livraison",
+    "montant", "montant_total", "mode_paiement",
     "statut_paiement", "date_paiement",
     "commentaire", "message", "sujet",
-    "id_client",  # clé étrangère pointant vers un client
 }
 
-# Colonnes RGPD
+# Colonnes RGPD (noms exacts)
 RGPD_KEYWORDS: set[str] = {
     "nom", "prenom", "email", "telephone", "pays", "ville",
-    "consentement", "pays_livraison",
+    "consentement_marketing", "pays_livraison",
     "commentaire", "message", "sujet",
-    "id_client",  # référence à un client = lien indirect vers une personne
 }
 
 
@@ -203,32 +216,44 @@ def _infer_classifications(column_name: str, is_fk: bool = False) -> list[str]:
 
     # Règles générales (on saute les tags CLE_PRIMAIRE déjà gérés)
     for keyword, tag in CLASSIFICATION_RULES:
-        if keyword in col and tag not in tags and not tag.startswith("CLE_"):
+        if col == keyword and tag not in tags and not tag.startswith("CLE_"):
             tags.append(tag)
 
     return tags if tags else ["NON_SENSIBLE"]
 
 
-def _infer_is_sensitive(column_name: str) -> bool:
-    col = column_name.lower()
-    return any(kw in col for kw in SENSITIVE_KEYWORDS)
+def _is_fk_to_client(column_name: str, is_fk: bool) -> bool:
+    # référence à un client = lien indirect vers une personne
+    return is_fk and column_name.lower() == "id_client"
 
 
-def _infer_rgpd_relevant(column_name: str) -> bool:
+def _infer_is_sensitive(column_name: str, is_fk: bool = False) -> bool:
     col = column_name.lower()
-    return any(kw in col for kw in RGPD_KEYWORDS)
+    return col in SENSITIVE_KEYWORDS or _is_fk_to_client(col, is_fk)
+
+
+def _infer_rgpd_relevant(column_name: str, is_fk: bool = False) -> bool:
+    col = column_name.lower()
+    return col in RGPD_KEYWORDS or _is_fk_to_client(col, is_fk)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # FONCTION PRINCIPALE
 # ──────────────────────────────────────────────────────────────────────────────
 
-def infer_column_metadata(column_name: str, is_fk: bool = False) -> dict:
+def infer_column_metadata(
+    column_name: str,
+    is_fk: bool = False,
+    table_name: str | None = None,
+) -> dict:
 
-    return {
+    metadata = {
         "data_type":       _infer_data_type(column_name),
         "description":     _infer_description(column_name),
         "classifications": _infer_classifications(column_name, is_fk=is_fk),
-        "is_sensitive":    _infer_is_sensitive(column_name),
-        "rgpd_relevant":   _infer_rgpd_relevant(column_name),
+        "is_sensitive":    _infer_is_sensitive(column_name, is_fk=is_fk),
+        "rgpd_relevant":   _infer_rgpd_relevant(column_name, is_fk=is_fk),
     }
+    if table_name:
+        metadata.update(CONTEXT_OVERRIDES.get(f"{table_name}.{column_name.lower()}", {}))
+    return metadata
